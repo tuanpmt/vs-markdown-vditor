@@ -1,0 +1,80 @@
+{
+  "name": "vs-markdown-vditor",
+  "displayName": "Markdown Vditor Editor",
+  "description": "A powerful Markdown editor using Vditor with instant render mode",
+  "version": "0.0.1",
+  "publisher": "tuan",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tuan/vs-markdown-vditor"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "editor",
+    "vditor",
+    "wysiwyg",
+    "mdx"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown",
+    "onLanguage:mdx"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "markdown-vditor.edit",
+        "title": "Markdown Vditor Edit",
+        "icon": {
+          "light": "media/icon.svg",
+          "dark": "media/icon.svg"
+        }
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "markdown-vditor.edit",
+          "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "markdown-vditor.edit",
+        "key": "cmd+shift+e",
+        "mac": "cmd+shift+e",
+        "win": "ctrl+shift+e",
+        "linux": "ctrl+shift+e",
+        "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.config.js",
+    "watch": "node esbuild.config.js --watch",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "esbuild": "^0.19.8",
+    "eslint": "^8.54.0",
+    "typescript": "^5.3.2"
+  },
+  "dependencies": {
+    "vditor": "file:../vditor"
+  }
+}

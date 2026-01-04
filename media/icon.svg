@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Background -->
+  <rect x="0" y="2" width="16" height="12" rx="2" ry="2" fill="#2196F3"/>
+
+  <!-- M letter - left side -->
+  <path d="M2 12V4h1.5l1.5 3 1.5-3H8v8H6.5V7L5 10 3.5 7v5z" fill="#fff"/>
+
+  <!-- Down arrow - right side, separated -->
+  <path d="M11.5 4v4h2l-2.5 4-2.5-4h2V4z" fill="#fff"/>
+</svg>
