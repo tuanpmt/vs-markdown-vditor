@@ -1,5 +1,15 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import * as fs from 'fs';
+import * as puppeteer from 'puppeteer';
+
+interface PdfOptions {
+  title?: string;
+  theme?: 'light' | 'dark';
+  pageSize?: string;
+  margins?: { top: string; right: string; bottom: string; left: string };
+  fontsEmbedded?: boolean;
+}
 
 export class VditorEditorPanel {
   public static currentPanel: VditorEditorPanel | undefined;
@@ -65,7 +75,7 @@ export class VditorEditorPanel {
     this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
 
     this._panel.webview.onDidReceiveMessage(
-      (message: { type: string; content?: string; text?: string; imageData?: string; fileName?: string }) => {
+      (message: { type: string; content?: string; text?: string; imageData?: string; fileName?: string; html?: string; options?: PdfOptions }) => {
         switch (message.type) {
           case 'update':
             if (message.content !== undefined) {
@@ -92,6 +102,11 @@ export class VditorEditorPanel {
           case 'saveImage':
             if (message.imageData && message.fileName) {
               this._handleSaveImage(message.imageData, message.fileName);
+            }
+            break;
+          case 'exportPdf':
+            if (message.html) {
+              this._handleExportPdf(message.html, message.options || {});
             }
             break;
         }
@@ -218,6 +233,250 @@ export class VditorEditorPanel {
       }
     }
     return 'png';
+  }
+
+  // PDF Export Methods
+
+  private _getMimeType(filePath: string): string {
+    const ext = path.extname(filePath).toLowerCase();
+    const mimeTypes: Record<string, string> = {
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.gif': 'image/gif',
+      '.webp': 'image/webp',
+      '.svg': 'image/svg+xml',
+      '.bmp': 'image/bmp',
+      '.ico': 'image/x-icon'
+    };
+    return mimeTypes[ext] || 'image/png';
+  }
+
+  private async _getImageAsBase64(src: string, documentDir: string): Promise<string | null> {
+    try {
+      let buffer: Buffer;
+      let mimeType: string;
+
+      if (src.startsWith('http://') || src.startsWith('https://')) {
+        const response = await fetch(src);
+        if (!response.ok) return null;
+
+        const arrayBuffer = await response.arrayBuffer();
+        buffer = Buffer.from(arrayBuffer);
+        mimeType = response.headers.get('content-type') || 'image/png';
+      } else {
+        const cleanSrc = src.replace(/^\.\//, '');
+        const imagePath = src.startsWith('/')
+          ? src
+          : path.resolve(documentDir, cleanSrc);
+
+        if (!fs.existsSync(imagePath)) return null;
+
+        buffer = fs.readFileSync(imagePath);
+        mimeType = this._getMimeType(imagePath);
+      }
+
+      const base64 = buffer.toString('base64');
+      return `data:${mimeType};base64,${base64}`;
+    } catch (error) {
+      console.warn(`Failed to load image: ${src}`, error);
+      return null;
+    }
+  }
+
+  private async _convertImagesToBase64(html: string, documentDir: string): Promise<string> {
+    const imgRegex = /<img([^>]*?)src=["'](?!data:)([^"']+)["']([^>]*)>/gi;
+    const matches = [...html.matchAll(imgRegex)];
+    let result = html;
+
+    for (const match of matches) {
+      const [fullMatch, before, src, after] = match;
+      try {
+        const base64 = await this._getImageAsBase64(src, documentDir);
+        if (base64) {
+          const newTag = `<img${before}src="${base64}"${after}>`;
+          result = result.replace(fullMatch, newTag);
+        }
+      } catch (error) {
+        console.warn(`Failed to convert image: ${src}`, error);
+      }
+    }
+
+    return result;
+  }
+
+  private async _convertBgSvgsToBase64(html: string, documentDir: string): Promise<string> {
+    const bgRegex = /url\(["']?(?!data:)([^"')]+\.svg)["']?\)/gi;
+    const matches = [...html.matchAll(bgRegex)];
+    let result = html;
+
+    for (const match of matches) {
+      const [fullMatch, src] = match;
+      try {
+        const base64 = await this._getImageAsBase64(src, documentDir);
+        if (base64) {
+          result = result.replace(fullMatch, `url("${base64}")`);
+        }
+      } catch (error) {
+        console.warn(`Failed to convert SVG: ${src}`, error);
+      }
+    }
+
+    return result;
+  }
+
+  private _processInlineSvgs(html: string): string {
+    return html.replace(
+      /<svg(?![^>]*xmlns)/gi,
+      '<svg xmlns="http://www.w3.org/2000/svg"'
+    );
+  }
+
+  private _processHeadingsForBookmarks(html: string): string {
+    const headingRegex = /<(h[1-6])([^>]*)>([^<]*)<\/h[1-6]>/gi;
+    let index = 0;
+
+    return html.replace(headingRegex, (match, tag, attrs, text) => {
+      if (/id=["'][^"']+["']/.test(attrs)) {
+        return match;
+      }
+
+      const id = text
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .substring(0, 50) || `heading-${index++}`;
+
+      return `<${tag}${attrs} id="${id}">${text}</${tag}>`;
+    });
+  }
+
+  private async _getLocalFontCSS(): Promise<string> {
+    const fontsDir = path.join(this._extensionUri.fsPath, 'media', 'fonts');
+
+    const fontFiles = [
+      { file: 'nunito-sans-vietnamese-400.woff2', weight: 400, range: 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303,U+0309,U+0323,U+1EA0-1EF9,U+20AB' },
+      { file: 'nunito-sans-vietnamese-600.woff2', weight: 600, range: 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303,U+0309,U+0323,U+1EA0-1EF9,U+20AB' },
+      { file: 'nunito-sans-vietnamese-700.woff2', weight: 700, range: 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303,U+0309,U+0323,U+1EA0-1EF9,U+20AB' },
+      { file: 'nunito-sans-latin-400.woff2', weight: 400 },
+      { file: 'nunito-sans-latin-600.woff2', weight: 600 },
+      { file: 'nunito-sans-latin-700.woff2', weight: 700 },
+    ];
+
+    let css = '';
+    for (const font of fontFiles) {
+      const fontPath = path.join(fontsDir, font.file);
+      if (fs.existsSync(fontPath)) {
+        const buffer = fs.readFileSync(fontPath);
+        const base64 = buffer.toString('base64');
+        css += `@font-face {
+  font-family: 'Nunito Sans';
+  font-style: normal;
+  font-weight: ${font.weight};
+  font-display: swap;
+  src: url('data:font/woff2;base64,${base64}') format('woff2');${font.range ? `\n  unicode-range: ${font.range};` : ''}
+}\n`;
+      }
+    }
+
+    css += `
+body, .vditor-reset, .vditor-reset * {
+  font-family: 'Nunito Sans', sans-serif !important;
+}
+pre, code, .vditor-reset pre, .vditor-reset code {
+  font-family: 'Fira Code', monospace !important;
+}`;
+
+    return css;
+  }
+
+  private _buildPdfHtml(content: string): string {
+    return content;
+  }
+
+  private async _handleExportPdf(html: string, options: PdfOptions) {
+    const documentDir = path.dirname(this._document.fileName);
+    const baseName = path.basename(this._document.fileName, '.md');
+    const pdfPath = path.join(documentDir, `${baseName}.pdf`);
+
+    try {
+      let processedHtml = html;
+
+      // Convert images to base64 (Vditor may have relative paths)
+      processedHtml = await this._convertImagesToBase64(processedHtml, documentDir);
+
+      // Build full HTML document
+      const fullHtml = this._buildPdfHtml(processedHtml);
+
+      // Launch Puppeteer
+      const browser = await puppeteer.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage'
+        ]
+      });
+
+      const page = await browser.newPage();
+
+      // High DPI for quality SVGs
+      await page.setViewport({
+        width: 1200,
+        height: 800,
+        deviceScaleFactor: 2
+      });
+
+      // Set content - all resources are base64 embedded
+      await page.setContent(fullHtml, {
+        waitUntil: ['load', 'networkidle0']
+      });
+
+      // Inject Nunito Sans font from local files
+      const fontCSS = await this._getLocalFontCSS();
+      await page.addStyleTag({ content: fontCSS });
+
+      // Wait for fonts to load
+      await page.evaluate(() => document.fonts.ready);
+
+      // Generate PDF
+      await page.pdf({
+        path: pdfPath,
+        format: (options.pageSize as puppeteer.PaperFormat) || 'A4',
+        printBackground: true,
+        displayHeaderFooter: true,
+        headerTemplate: '<div></div>',
+        footerTemplate: `
+          <div style="width: 100%; font-size: 9px; padding: 10px 20px; text-align: center; color: #888;">
+            <span class="pageNumber"></span> / <span class="totalPages"></span>
+          </div>
+        `,
+        margin: options.margins || {
+          top: '60px',
+          right: '40px',
+          bottom: '60px',
+          left: '40px'
+        },
+        tagged: true,
+        outline: true
+      });
+
+      await browser.close();
+
+      vscode.window.showInformationMessage(`PDF exported: ${baseName}.pdf`);
+
+      this._panel.webview.postMessage({
+        type: 'pdfExported',
+        path: pdfPath
+      });
+
+    } catch (error) {
+      vscode.window.showErrorMessage(`Failed to export PDF: ${error}`);
+      this._panel.webview.postMessage({
+        type: 'pdfExportError',
+        error: String(error)
+      });
+    }
   }
 
   private _update() {
@@ -411,7 +670,37 @@ export class VditorEditorPanel {
             icon: '<svg><use xlink:href="#vditor-icon-theme"></use></svg>',
             click: () => { toggleTheme(); }
           },
-          'fullwidth'
+          'fullwidth',
+          {
+            name: 'export-pdf',
+            tip: 'Export PDF',
+            icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/></svg>',
+            click: async () => {
+              if (vditor) {
+                try {
+                  // Use new Vditor API with rendered SVGs and embedded fonts
+                  const html = await vditor.getRenderedHTMLWithFonts();
+                  vscode.postMessage({
+                    type: 'exportPdf',
+                    html: html,
+                    options: {
+                      title: document.title || 'Document',
+                      theme: isDarkTheme ? 'dark' : 'light',
+                      fontsEmbedded: true
+                    }
+                  });
+                } catch (error) {
+                  console.error('Failed to get rendered HTML:', error);
+                }
+              }
+            }
+          },
+          {
+            name: 'more',
+            toolbar: [
+              'mermaid-config'
+            ]
+          }
         ],
         preview: {
           markdown: {
@@ -541,6 +830,12 @@ export class VditorEditorPanel {
         case 'imageSaveError':
           console.error('Failed to save image:', message.error);
           window.__imagePasteCallback = null;
+          break;
+        case 'pdfExported':
+          console.log('PDF exported to:', message.path);
+          break;
+        case 'pdfExportError':
+          console.error('PDF export failed:', message.error);
           break;
       }
     });
