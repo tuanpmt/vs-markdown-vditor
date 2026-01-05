@@ -633,9 +633,10 @@ pre, code, .vditor-reset pre, .vditor-reset code {
     function updateAutoOpenIcon() {
       const btn = document.querySelector('[data-type="auto-open-toggle"]');
       if (!btn) return;
-      const checkIcon = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2" fill="currentColor"/><path d="M9 12l2 2 4-4" stroke="white" stroke-width="2.5" fill="none"/></svg>';
-      const uncheckIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
-      btn.innerHTML = autoOpenEnabled ? checkIcon : uncheckIcon;
+      const checkIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2" fill="currentColor"/><path d="M9 12l2 2 4-4" stroke="white" stroke-width="2.5" fill="none"/></svg>';
+      const uncheckIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
+      const icon = autoOpenEnabled ? checkIcon : uncheckIcon;
+      btn.innerHTML = '<span style="display:flex;align-items:center;gap:6px;white-space:nowrap;">' + icon + '<span>Auto Open with Vditor</span></span>';
     }
 
     function initVditor(content) {
@@ -735,8 +736,7 @@ pre, code, .vditor-reset pre, .vditor-reset code {
                 name: 'auto-open-toggle',
                 tipPosition: 'n',
                 tip: 'Toggle auto open markdown files with Vditor',
-                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>',
-                text: 'Auto Open with Vditor',
+                icon: '<span style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg><span>Auto Open with Vditor</span></span>',
                 click: () => {
                   autoOpenEnabled = !autoOpenEnabled;
                   vscode.postMessage({ type: 'setAutoOpen', value: autoOpenEnabled });
