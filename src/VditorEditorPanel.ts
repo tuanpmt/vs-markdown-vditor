@@ -408,6 +408,31 @@ body, .vditor-reset, .vditor-reset * {
 }
 pre, code, .vditor-reset pre, .vditor-reset code {
   font-family: 'Fira Code', monospace !important;
+}
+
+/* Print CSS - prevent images and SVGs from being split across pages */
+@media print {
+  img, svg, figure, .vditor-reset img, .vditor-reset svg, .vditor-reset figure {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    max-height: 90vh !important;
+    object-fit: contain !important;
+  }
+
+  pre, blockquote, table, .vditor-reset pre, .vditor-reset blockquote, .vditor-reset table {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  p {
+    orphans: 3;
+    widows: 3;
+  }
 }`;
 
     return css;
