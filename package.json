@@ -57,7 +57,17 @@
         "linux": "ctrl+shift+e",
         "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Markdown Vditor Editor",
+      "properties": {
+        "markdownVditor.autoOpenWithEditor": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically open Markdown files with Vditor Editor instead of the default text editor"
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run build",
