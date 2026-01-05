@@ -733,8 +733,10 @@ pre, code, .vditor-reset pre, .vditor-reset code {
               'mermaid-config',
               {
                 name: 'auto-open-toggle',
-                tip: 'Auto Open with Vditor',
-                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>',
+                tipPosition: 'n',
+                tip: 'Toggle auto open markdown files with Vditor',
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>',
+                text: 'Auto Open with Vditor',
                 click: () => {
                   autoOpenEnabled = !autoOpenEnabled;
                   vscode.postMessage({ type: 'setAutoOpen', value: autoOpenEnabled });
