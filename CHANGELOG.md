@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.2] - 2025-01-05
+
+### Fixed
+- PDF export: images and SVGs no longer split across pages
+
 ## [1.0.1] - 2025-01-05
 
 ### Added
