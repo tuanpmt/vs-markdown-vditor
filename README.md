@@ -4,6 +4,8 @@ A powerful VS Code extension for editing Markdown files using [Vditor](https://g
 
 ## Features
 
+![mermaid](./assets/mermaid.gif)
+
 ### Editor Modes
 - **IR Mode (Instant Rendering)** - Typora-like editing experience with real-time preview
 - **WYSIWYG Mode** - Rich text editing

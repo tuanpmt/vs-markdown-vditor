@@ -2,7 +2,7 @@
   "name": "vs-markdown-vditor",
   "displayName": "Markdown Vditor Editor",
   "description": "A powerful Markdown editor using Vditor with instant render mode",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "publisher": "tuanpm",
   "license": "MIT",
   "icon": "media/icon.png",
