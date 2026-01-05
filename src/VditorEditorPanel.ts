@@ -897,6 +897,24 @@ pre, code, .vditor-reset pre, .vditor-reset code {
   public dispose() {
     VditorEditorPanel.currentPanel = undefined;
 
+    // If auto-open is enabled, close the text editor as well
+    const config = vscode.workspace.getConfiguration('markdownVditor');
+    const autoOpen = config.get<boolean>('autoOpenWithEditor', false);
+
+    if (autoOpen) {
+      const documentUri = this._document.uri;
+      // Find and close text editors showing this document
+      vscode.window.tabGroups.all.forEach(tabGroup => {
+        tabGroup.tabs.forEach(tab => {
+          if (tab.input instanceof vscode.TabInputText) {
+            if (tab.input.uri.toString() === documentUri.toString()) {
+              vscode.window.tabGroups.close(tab);
+            }
+          }
+        });
+      });
+    }
+
     this._panel.dispose();
 
     while (this._disposables.length) {
