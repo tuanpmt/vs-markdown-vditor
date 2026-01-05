@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1] - 2025-01-05
+
+### Added
+- Auto Open with Vditor setting - automatically open markdown files with Vditor Editor
+- Toggle option in Vditor toolbar (More menu) to enable/disable auto-open
+- When auto-open is enabled, closing Vditor also closes the text editor
+
 ## [1.0.0] - 2025-01-05
 
 ### Added
