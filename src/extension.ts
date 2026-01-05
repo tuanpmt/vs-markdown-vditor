@@ -11,8 +11,21 @@ function getAutoOpenSetting(): boolean {
   return config.get<boolean>('autoOpenWithEditor', false);
 }
 
+async function setAutoOpenSetting(value: boolean): Promise<void> {
+  const config = vscode.workspace.getConfiguration('markdownVditor');
+  await config.update('autoOpenWithEditor', value, vscode.ConfigurationTarget.Global);
+}
+
+function updateAutoOpenContext(): void {
+  const isEnabled = getAutoOpenSetting();
+  vscode.commands.executeCommand('setContext', 'markdownVditor.autoOpenEnabled', isEnabled);
+}
+
 export function activate(context: vscode.ExtensionContext) {
   console.log('Markdown Vditor Editor is now active!');
+
+  // Initialize context for menu checkmark
+  updateAutoOpenContext();
 
   const editCommand = vscode.commands.registerCommand(
     'markdown-vditor.edit',
@@ -35,6 +48,26 @@ export function activate(context: vscode.ExtensionContext) {
       VditorEditorPanel.createOrShow(context.extensionUri, document);
     }
   );
+
+  // Toggle auto-open setting command
+  const toggleAutoOpenCommand = vscode.commands.registerCommand(
+    'markdown-vditor.toggleAutoOpen',
+    async () => {
+      const currentValue = getAutoOpenSetting();
+      await setAutoOpenSetting(!currentValue);
+      updateAutoOpenContext();
+
+      const status = !currentValue ? 'enabled' : 'disabled';
+      vscode.window.showInformationMessage(`Auto Open with Vditor: ${status}`);
+    }
+  );
+
+  // Listen for configuration changes to update context
+  const configChangeListener = vscode.workspace.onDidChangeConfiguration((e) => {
+    if (e.affectsConfiguration('markdownVditor.autoOpenWithEditor')) {
+      updateAutoOpenContext();
+    }
+  });
 
   // Track documents that are being auto-opened to prevent loops
   const autoOpenedDocs = new Set<string>();
@@ -78,7 +111,12 @@ export function activate(context: vscode.ExtensionContext) {
     }
   );
 
-  context.subscriptions.push(editCommand, editorChangeListener);
+  context.subscriptions.push(
+    editCommand,
+    toggleAutoOpenCommand,
+    configChangeListener,
+    editorChangeListener
+  );
 }
 
 export function deactivate() {}

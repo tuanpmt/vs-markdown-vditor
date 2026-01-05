@@ -2,7 +2,7 @@
   "name": "vs-markdown-vditor",
   "displayName": "Markdown Vditor Editor",
   "description": "A powerful Markdown editor using Vditor with instant render mode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "tuanpm",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -37,6 +37,10 @@
           "light": "media/icon.svg",
           "dark": "media/icon.svg"
         }
+      },
+      {
+        "command": "markdown-vditor.toggleAutoOpen",
+        "title": "Auto Open with Vditor"
       }
     ],
     "menus": {
@@ -45,6 +49,11 @@
           "command": "markdown-vditor.edit",
           "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx",
           "group": "navigation"
+        },
+        {
+          "command": "markdown-vditor.toggleAutoOpen",
+          "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx",
+          "group": "vditor"
         }
       ]
     },
