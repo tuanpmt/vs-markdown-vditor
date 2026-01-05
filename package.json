@@ -37,10 +37,6 @@
           "light": "media/icon.svg",
           "dark": "media/icon.svg"
         }
-      },
-      {
-        "command": "markdown-vditor.toggleAutoOpen",
-        "title": "Auto Open with Vditor"
       }
     ],
     "menus": {
@@ -49,11 +45,6 @@
           "command": "markdown-vditor.edit",
           "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx",
           "group": "navigation"
-        },
-        {
-          "command": "markdown-vditor.toggleAutoOpen",
-          "when": "resourceLangId == markdown || resourceLangId == mdx || resourceExtname == .md || resourceExtname == .mdx",
-          "group": "vditor"
         }
       ]
     },

@@ -75,7 +75,7 @@ export class VditorEditorPanel {
     this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
 
     this._panel.webview.onDidReceiveMessage(
-      (message: { type: string; content?: string; text?: string; imageData?: string; fileName?: string; html?: string; options?: PdfOptions }) => {
+      (message: { type: string; content?: string; text?: string; imageData?: string; fileName?: string; html?: string; options?: PdfOptions; value?: boolean }) => {
         switch (message.type) {
           case 'update':
             if (message.content !== undefined) {
@@ -84,6 +84,7 @@ export class VditorEditorPanel {
             break;
           case 'ready':
             this._sendContentToWebview();
+            this._sendAutoOpenSetting();
             break;
           case 'save':
             this._saveDocument();
@@ -108,6 +109,9 @@ export class VditorEditorPanel {
             if (message.html) {
               this._handleExportPdf(message.html, message.options || {});
             }
+            break;
+          case 'setAutoOpen':
+            this._setAutoOpenSetting(message.value === true);
             break;
         }
       },
@@ -177,6 +181,25 @@ export class VditorEditorPanel {
       ? vscode.ViewColumn.One
       : vscode.ViewColumn.Beside;
     this._panel.reveal(column);
+  }
+
+  private _sendAutoOpenSetting() {
+    const config = vscode.workspace.getConfiguration('markdownVditor');
+    const autoOpen = config.get<boolean>('autoOpenWithEditor', false);
+    this._panel.webview.postMessage({
+      type: 'autoOpenSetting',
+      value: autoOpen,
+    });
+  }
+
+  private async _setAutoOpenSetting(value: boolean) {
+    const config = vscode.workspace.getConfiguration('markdownVditor');
+    await config.update('autoOpenWithEditor', value, vscode.ConfigurationTarget.Global);
+    // Send updated value back to webview
+    this._panel.webview.postMessage({
+      type: 'autoOpenSetting',
+      value: value,
+    });
   }
 
   private async _handlePaste() {
@@ -554,6 +577,7 @@ pre, code, .vditor-reset pre, .vditor-reset code {
     let isReceivingContent = false;
     let debounceTimer = null;
     let lastValue = '';
+    let autoOpenEnabled = false;
     // Load saved theme from state, default to system preference
     const savedState = vscode.getState() || {};
     let isDarkTheme = savedState.isDarkTheme !== undefined
@@ -604,6 +628,14 @@ pre, code, .vditor-reset pre, .vditor-reset code {
 
     function toggleTheme() {
       applyTheme(!isDarkTheme);
+    }
+
+    function updateAutoOpenIcon() {
+      const btn = document.querySelector('[data-type="auto-open-toggle"]');
+      if (!btn) return;
+      const checkIcon = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2" fill="currentColor"/><path d="M9 12l2 2 4-4" stroke="white" stroke-width="2.5" fill="none"/></svg>';
+      const uncheckIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
+      btn.innerHTML = autoOpenEnabled ? checkIcon : uncheckIcon;
     }
 
     function initVditor(content) {
@@ -698,7 +730,17 @@ pre, code, .vditor-reset pre, .vditor-reset code {
           {
             name: 'more',
             toolbar: [
-              'mermaid-config'
+              'mermaid-config',
+              {
+                name: 'auto-open-toggle',
+                tip: 'Auto Open with Vditor',
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>',
+                click: () => {
+                  autoOpenEnabled = !autoOpenEnabled;
+                  vscode.postMessage({ type: 'setAutoOpen', value: autoOpenEnabled });
+                  updateAutoOpenIcon();
+                }
+              }
             ]
           }
         ],
@@ -836,6 +878,10 @@ pre, code, .vditor-reset pre, .vditor-reset code {
           break;
         case 'pdfExportError':
           console.error('PDF export failed:', message.error);
+          break;
+        case 'autoOpenSetting':
+          autoOpenEnabled = message.value === true;
+          updateAutoOpenIcon();
           break;
       }
     });
