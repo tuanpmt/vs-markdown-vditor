@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [1.0.0] - 2025-01-05
+
+### Added
+- Vditor integration with instant render (IR) mode
+- PDF export with embedded fonts support
+- Mermaid diagram rendering
+- Wavedrom waveform diagram support
+- Keyboard shortcut `Cmd+Shift+E` (Mac) / `Ctrl+Shift+E` (Windows/Linux) to open editor
+- Editor title button for quick access
+- Support for `.md` and `.mdx` files

@@ -2,13 +2,13 @@
   "name": "vs-markdown-vditor",
   "displayName": "Markdown Vditor Editor",
   "description": "A powerful Markdown editor using Vditor with instant render mode",
-  "version": "0.0.1",
-  "publisher": "tuan",
+  "version": "1.0.0",
+  "publisher": "tuanpm",
   "license": "MIT",
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tuan/vs-markdown-vditor"
+    "url": "https://github.com/tuanpmt/vs-markdown-vditor"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -76,6 +76,6 @@
   },
   "dependencies": {
     "puppeteer": "^24.34.0",
-    "vditor": "file:../vditor"
+    "vditor": "github:tuanpmt/vditor"
   }
 }
